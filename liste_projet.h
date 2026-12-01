@@ -31,7 +31,7 @@ int liste_ajouter(liste_t* liste, const char *new_ingredient, int unite) ;
 /**
  * Fonction utilitaire qui affiche le contenu de la liste.
  **/
-void liste_afficher(liste_t* liste);
+int liste_afficher(liste_t* liste);
 
 int get_quantity(liste_t*liste, const char *ingredient) ;
 

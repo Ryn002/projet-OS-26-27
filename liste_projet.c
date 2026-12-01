@@ -81,41 +81,43 @@ int liste_ajouter(liste_t* liste, const char *new_ingredient, int unite) {  // �
   }
 }
 
-void liste_afficher(liste_t*liste){
-    for (size_t i = 0 ; i < liste->taille_utilisee ; i++){
-        const char *nom = liste->element + i * 64;
-        printf("%s %d\n" , nom , liste->quantite[i]) ;
-    }
+int liste_afficher(liste_t*liste){
+  for (size_t i = 0 ; i < liste->taille_utilisee ; i++){
+    const char *nom = liste->element + i * 64;
+    printf("%s %d\n" , nom , liste->quantite[i]) ;
+  }
+  return 0 ;
 }
 
 int get_quantity(liste_t*liste, const char *ingredient){
-    for( size_t i = 0 ; i < liste->taille_utilisee ; i++){
-        const char *nom = liste->element + i * 64;
-        if (strcmp(nom , ingredient ) == 0 ) {
-            return liste->quantite[i] ;
-            
-        }
+  for( size_t i = 0 ; i < liste->taille_utilisee ; i++){
+    const char *nom = liste->element + i * 64;
+    if (strcmp(nom , ingredient ) == 0 ) {
+      return liste->quantite[i] ;
+      break ;
+        
     }
-    return 0 ;
+  }
+  return 0 ;
 }
 
 int get_element(liste_t*liste, const char *ingredient , int quantite_demandee) {
-    for( size_t i = 0 ; i < liste->taille_utilisee ; i++){
-        const char *nom = liste->element + i * 64;
-        if (strcmp(nom , ingredient ) == 0 ) {
-            if ( quantite_demandee > 0 && liste->quantite[i] < quantite_demandee ){  // ← Add check
-                printf("la quantite presente n'est pas suffisante\n") ;
-                return -1 ;
-            }
-            else if (quantite_demandee > 0) {
-                liste->quantite[i] -= quantite_demandee ;
-            }
-            return 1;  // Trouvé
-        }
+  for( size_t i = 0 ; i < liste->taille_utilisee ; i++){
+    const char *nom = liste->element + i * 64;
+    if (strcmp(nom , ingredient ) == 0 ) {
+      if ( quantite_demandee > 0 && liste->quantite[i] < quantite_demandee ){  // ← Add check
+        printf("la quantite presente n'est pas suffisante\n") ;
+        return -1 ;
+      }
+      else if (quantite_demandee > 0) {
+        liste->quantite[i] -= quantite_demandee ;
+      }
+      return 1;  // Trouvé
     }
-    if (quantite_demandee > 0) {  // ← Only print if searching
-        printf("%s n'est pas disponible\n" , ingredient) ;
-    }
-    return 0 ;  // Pas trouvé
+  }
+  if (quantite_demandee > 0) {  // ← Only print if searching
+    printf("%s n'est pas disponible\n" , ingredient) ;
+  }
+  return 0 ;  // Pas trouvé
 }
 
