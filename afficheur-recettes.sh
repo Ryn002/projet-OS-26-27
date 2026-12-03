@@ -12,16 +12,17 @@ fi
 
 # 2. Convertir le chemin reçu en chemin absolu.
 
-dossier_absolu=$(realpath -- "$1") || exit 1
+dossier_absolu=$(cd -- "$1" && pwd -P) || exit 1
 
 
 
 
 # 3. Afficher les chemins absolus des fichiers .csv.
 
-mapfile -d '' -t csv_connus < <(
-    find "$dossier_absolu" -type f -name '*.csv' -print0
-)
+csv_connus=()
+while IFS= read -r -d '' chemin; do
+    csv_connus+=("$chemin")
+done < <(find "$dossier_absolu" -type f -name '*.csv' -print0)
 
 for chemin in "${csv_connus[@]}"; do
     printf '%s\n' "$chemin"
@@ -30,13 +31,10 @@ done
 
 
 while sleep 30; do
-    mapfile -d '' -t csv_actuels < <(
-        find "$dossier_absolu" -type f -name '*.csv' -print0
-    )
-
-    if ! wait "$!"; then
-        continue
-    fi
+    csv_actuels=()
+    while IFS= read -r -d '' chemin; do
+        csv_actuels+=("$chemin")
+    done < <(find "$dossier_absolu" -type f -name '*.csv' -print0)
 
     for chemin in "${csv_actuels[@]}"; do
         for chemin_connu in "${csv_connus[@]}"; do

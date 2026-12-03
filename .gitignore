@@ -1,0 +1,7 @@
+/cuisine
+/commande
+/cuisine.dSYM/
+/commande.dSYM/
+__pycache__/
+*:Zone.Identifier
+.DS_Store

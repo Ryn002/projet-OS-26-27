@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "serveur.h"
+#include "communication.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -47,29 +48,34 @@ static int entier_positif(const char *texte)
 static bool lire_requete(int socket, char *requete, size_t capacite)
 {
     size_t longueur = 0;
-    while (longueur < capacite - 1) {
+    bool valide = true;
+    for (;;) {
         char caractere;
         ssize_t lu = read(socket, &caractere, 1);
         if (lu < 0 && errno == EINTR) {
             continue;
         }
-        if (lu < 0 || (lu > 0 && caractere == '\0')) {
+        if (lu < 0) {
             return false;
         }
         if (lu == 0 || caractere == '\n') {
             requete[longueur] = '\0';
-            return longueur > 0;
+            return valide && longueur > 0;
         }
-        requete[longueur++] = caractere;
+        /* Consommer la ligne invalide avant KO évite un reset TCP à la fermeture. */
+        if (caractere == '\0' || longueur == capacite - 1) {
+            valide = false;
+        } else {
+            requete[longueur++] = caractere;
+        }
     }
-    return false;
 }
 
 static void repondre(int socket, Cuisine *cuisine)
 {
     char requete[128];
     if (!lire_requete(socket, requete, sizeof(requete))) {
-        dprintf(socket, "KO\n");
+        ecrire_complet(socket, "KO\n", 3);
         return;
     }
 
@@ -82,7 +88,10 @@ static void repondre(int socket, Cuisine *cuisine)
         if (strcmp(action, "menu") == 0 && argument == NULL) {
             char *menu = cuisine_menu(cuisine);
             if (menu != NULL) {
-                dprintf(socket, "OK \"%s\"\n", menu);
+                if (ecrire_complet(socket, "OK \"", 4) &&
+                    ecrire_complet(socket, menu, strlen(menu))) {
+                    ecrire_complet(socket, "\"\n", 2);
+                }
                 free(menu);
                 return;
             }
@@ -93,17 +102,21 @@ static void repondre(int socket, Cuisine *cuisine)
             if (id > 0 && quantite > 0 && strtok_r(NULL, separateurs, &suite) == NULL) {
                 ResultatCommande resultat = cuisine_commander(cuisine, id, quantite);
                 if (resultat == COMMANDE_OK) {
-                    dprintf(socket, "OK %d %d\n", id, quantite);
+                    char reponse[64];
+                    int taille = snprintf(reponse, sizeof(reponse), "OK %d %d\n", id, quantite);
+                    ecrire_complet(socket, reponse, (size_t)taille);
                     return;
                 }
                 if (resultat == COMMANDE_EPUISEE) {
-                    dprintf(socket, "EPUISE %d\n", id);
+                    char reponse[64];
+                    int taille = snprintf(reponse, sizeof(reponse), "EPUISE %d\n", id);
+                    ecrire_complet(socket, reponse, (size_t)taille);
                     return;
                 }
             }
         }
     }
-    dprintf(socket, "KO\n");
+    ecrire_complet(socket, "KO\n", 3);
 }
 
 static void *traiter_client(void *argument)

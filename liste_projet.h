@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
+#define LOT_STOCK 100
+
 typedef struct {
   char* element ;  
   int* quantite;
@@ -31,7 +33,7 @@ int liste_ajouter(liste_t* liste, const char *new_ingredient, int unite) ;
 /**
  * Fonction utilitaire qui affiche le contenu de la liste.
  **/
-void liste_afficher(liste_t* liste);
+int liste_afficher(liste_t* liste);
 
 int get_quantity(liste_t*liste, const char *ingredient) ;
 
